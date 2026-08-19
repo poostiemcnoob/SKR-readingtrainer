@@ -130,15 +130,6 @@
       border-color: var(--success);
       color: #065f46;
     }
-    .word-btn.speaking {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      animation: pulse 0.8s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.04); }
-    }
     .btn-row {
       display: flex;
       gap: 12px;
@@ -285,7 +276,6 @@
     let score = 0;
     let start = Date.now();
     let timerId;
-    let autoSpeakTimer = null;
     let spoken = new Set();
     let audioUnlocked = false;
 
@@ -320,7 +310,6 @@
     }
 
     function render() {
-      clearTimeout(autoSpeakTimer);
       spoken.clear();
       const q = questions[idx];
       const c = document.getElementById('container');
@@ -339,7 +328,6 @@
           html += `<button class="word-btn" id="w${i}" onclick="tapWord(${i}, '${w}')">${w}</button>`;
         });
         html += `</div>`;
-        autoSpeakTimer = setTimeout(() => autoPrompt(), 4000);
       }
       else if (q.type === 'rhyme') {
         q.items.forEach((item, i) => {
@@ -379,33 +367,9 @@
       unlockAudio();
       const btn = document.getElementById('w' + i);
       if (btn.classList.contains('said')) return;
-      btn.classList.remove('speaking');
       btn.classList.add('said');
       spoken.add(i);
       speak(word);
-      clearTimeout(autoSpeakTimer);
-      autoSpeakTimer = setTimeout(() => autoPrompt(), 3500);
-    }
-
-    function autoPrompt() {
-      const q = questions[idx];
-      if (q.type !== 'pointSay') return;
-      for (let i = 0; i < q.words.length; i++) {
-        if (!spoken.has(i)) {
-          const btn = document.getElementById('w' + i);
-          btn.classList.add('speaking');
-          speak(q.words[i]);
-          setTimeout(() => {
-            btn.classList.remove('speaking');
-            btn.classList.add('said');
-            spoken.add(i);
-            if (spoken.size < q.words.length) {
-              autoSpeakTimer = setTimeout(() => autoPrompt(), 3000);
-            }
-          }, 1800);
-          return;
-        }
-      }
     }
 
     function handleMain() {
@@ -430,7 +394,7 @@
 
     function check() {
       const q = questions[idx];
-      if (q.type === 'pointSay') return spoken.size >= q.words.length - 1;
+      if (q.type === 'pointSay') return spoken.size >= q.words.length;
       if (q.type === 'rhyme') {
         return q.items.every((item, i) => {
           const v = document.getElementById('r' + i).value.toLowerCase();
@@ -453,7 +417,6 @@
     }
 
     function nextQ() {
-      clearTimeout(autoSpeakTimer);
       idx++;
       if (idx >= questions.length) finish();
       else render();
@@ -461,7 +424,6 @@
 
     function prevQ() {
       if (idx > 0) {
-        clearTimeout(autoSpeakTimer);
         idx--;
         render();
       }
@@ -469,7 +431,6 @@
 
     function finish() {
       clearInterval(timerId);
-      clearTimeout(autoSpeakTimer);
       const elapsed = Math.floor((Date.now() - start) / 1000);
       const m = Math.floor(elapsed / 60);
       const s = elapsed % 60;
